@@ -779,8 +779,8 @@ jobs:
 
   publish:
     name: Publish Release
-    needs: [desktop, desktop-community, android, android-community, ios]
-    if: github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true && inputs.android_variant == 'release')
+    needs: [desktop-community, android-community]
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -791,189 +791,71 @@ jobs:
           fetch-depth: 0
       - uses: actions/download-artifact@v7
         with:
-          name: macos-universal-dmg
-          path: ${{ runner.temp }}/artifacts/macos
-      - uses: actions/download-artifact@v7
-        with:
-          name: windows-x64-nsis
-          path: ${{ runner.temp }}/artifacts/windows
-      - uses: actions/download-artifact@v7
-        with:
-          name: android-universal-release
-          path: ${{ runner.temp }}/artifacts/android
-      - uses: actions/download-artifact@v7
-        with:
-          name: ios-unsigned-ipa
-          path: ${{ runner.temp }}/artifacts/ios
-      - uses: actions/download-artifact@v7
-        with:
-          name: community-macos-universal-dmg
-          path: ${{ runner.temp }}/artifacts/community-macos
-      - uses: actions/download-artifact@v7
-        with:
           name: community-windows-x64-nsis
           path: ${{ runner.temp }}/artifacts/community-windows
       - uses: actions/download-artifact@v7
         with:
-          name: community-android-universal-release
+          name: community-android-universal-${{ inputs.android_variant }}
           path: ${{ runner.temp }}/artifacts/community-android
       - name: Prepare release assets and latest.json
         run: |
           pub_dir="$RUNNER_TEMP/publish"
           mkdir -p "$pub_dir"
-
-          mac_tar=$(find "$RUNNER_TEMP/artifacts/macos" -name '*.app.tar.gz' -type f | head -n 1)
-          mac_dmg=$(find "$RUNNER_TEMP/artifacts/macos" -name '*.dmg' -type f | head -n 1)
-          win_exe=$(find "$RUNNER_TEMP/artifacts/windows" -name '*-setup.exe' -type f | head -n 1)
-          android_apk=$(find "$RUNNER_TEMP/artifacts/android" -name '*-release.apk' -type f | head -n 1)
-          ios_ipa=$(find "$RUNNER_TEMP/artifacts/ios" -name '*.ipa' -type f | head -n 1)
-          cmac_dmg=$(find "$RUNNER_TEMP/artifacts/community-macos" -name '*.dmg' -type f | head -n 1)
-          cwin_exe=$(find "$RUNNER_TEMP/artifacts/community-windows" -name '*-setup.exe' -type f | head -n 1)
-          candroid_apk=$(find "$RUNNER_TEMP/artifacts/community-android" -name '*-release.apk' -type f | head -n 1)
-
-          if [ -z "$mac_tar" ] || [ -z "$mac_dmg" ] || [ -z "$win_exe" ] || [ -z "$android_apk" ] || [ -z "$ios_ipa" ] || [ -z "$cmac_dmg" ] || [ -z "$cwin_exe" ] || [ -z "$candroid_apk" ]; then
+          win_exe=$(find "$RUNNER_TEMP/artifacts/community-windows" -name '*-setup.exe' -type f | head -n 1)
+          android_apk=$(find "$RUNNER_TEMP/artifacts/community-android" -name '*.apk' -type f | head -n 1)
+          if [ -z "$win_exe" ] || [ -z "$android_apk" ]; then
             echo "Missing required build artifact(s)" >&2
             exit 1
           fi
-
-          cp "$mac_tar" "$pub_dir/account-manager-macos-universal.app.tar.gz"
-          cp "$mac_dmg" "$pub_dir/account-manager-macos-universal.dmg"
-          cp "$win_exe" "$pub_dir/account-manager-windows-x64-setup.exe"
-          cp "$android_apk" "$pub_dir/account-manager-android-universal-release.apk"
-          cp "$ios_ipa" "$pub_dir/account-manager-ios-unsigned.ipa"
-          cp "$cmac_dmg" "$pub_dir/account-manager-community-macos-universal.dmg"
-          cp "$cwin_exe" "$pub_dir/account-manager-community-windows-x64-setup.exe"
-          cp "$candroid_apk" "$pub_dir/account-manager-community-android-universal-release.apk"
-
-          if [ ! -f browser-extension/manifest.json ]; then
-            echo "Missing browser-extension/manifest.json" >&2
-            exit 1
-          fi
-          zip -r "$pub_dir/account-manager-browser-extension.zip" browser-extension \
-            -x '*.DS_Store' '*__MACOSX*' '*.map'
-
-          cfg_version=$(jq -r '.version' src-tauri/tauri.conf.json)
-          if [ "${{ github.ref_type }}" = "tag" ]; then
-            tag="${GITHUB_REF_NAME}"
-            version=$(printf '%s' "$tag" | sed 's/^[vV]//')
-          else
-            version="$cfg_version"
-            tag="v${version}"
-          fi
-
-          mac_sha=$(sha256sum "$pub_dir/account-manager-macos-universal.app.tar.gz" | awk '{print $1}')
-          mac_size=$(stat -c%s "$pub_dir/account-manager-macos-universal.app.tar.gz")
-          win_sha=$(sha256sum "$pub_dir/account-manager-windows-x64-setup.exe" | awk '{print $1}')
-          win_size=$(stat -c%s "$pub_dir/account-manager-windows-x64-setup.exe")
-          apk_sha=$(sha256sum "$pub_dir/account-manager-android-universal-release.apk" | awk '{print $1}')
-          apk_size=$(stat -c%s "$pub_dir/account-manager-android-universal-release.apk")
-          ipa_sha=$(sha256sum "$pub_dir/account-manager-ios-unsigned.ipa" | awk '{print $1}')
-          ipa_size=$(stat -c%s "$pub_dir/account-manager-ios-unsigned.ipa")
-
+          cp "$win_exe" "$pub_dir/account-manager-community-windows-x64-setup.exe"
+          cp "$android_apk" "$pub_dir/account-manager-community-android-universal.apk"
+          version=$(jq -r '.version' src-tauri/tauri.conf.json)
+          tag="v${version}"
+          win_sha=$(sha256sum "$pub_dir/account-manager-community-windows-x64-setup.exe" | awk '{print $1}')
+          win_size=$(stat -c%s "$pub_dir/account-manager-community-windows-x64-setup.exe")
+          apk_sha=$(sha256sum "$pub_dir/account-manager-community-android-universal.apk" | awk '{print $1}')
+          apk_size=$(stat -c%s "$pub_dir/account-manager-community-android-universal.apk")
           base_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}"
           pub_date=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-          prev_tag=$(git tag --sort=-creatordate | grep -vxF "$tag" | head -n 1 || true)
-          if [ -n "$prev_tag" ]; then
-            notes=$(git log "${prev_tag}..HEAD" --pretty=format:"- %s" 2>/dev/null || true)
-          fi
-          if [ -z "${notes:-}" ]; then
-            notes=$(git log -n 10 --pretty=format:"- %s" 2>/dev/null || echo "Release ${tag}")
-          fi
-
+          notes=$(git log -n 10 --pretty=format:"- %s" 2>/dev/null || echo "Release ${tag}")
           jq -n \
             --arg version "$version" \
             --arg notes "$notes" \
             --arg pub_date "$pub_date" \
             --arg release_page_url "https://github.com/${GITHUB_REPOSITORY}/releases/tag/${tag}" \
-            --arg min_supported_version "${{ vars.DIEHAO_MIN_SUPPORTED_VERSION || '0.9.7' }}" \
-            --arg mac_url "${base_url}/account-manager-macos-universal.app.tar.gz" \
-            --arg mac_sha "$mac_sha" \
-            --argjson mac_size "$mac_size" \
-            --arg win_url "${base_url}/account-manager-windows-x64-setup.exe" \
+            --arg win_url "${base_url}/account-manager-community-windows-x64-setup.exe" \
             --arg win_sha "$win_sha" \
             --argjson win_size "$win_size" \
-            --arg apk_url "${base_url}/account-manager-android-universal-release.apk" \
+            --arg apk_url "${base_url}/account-manager-community-android-universal.apk" \
             --arg apk_sha "$apk_sha" \
             --argjson apk_size "$apk_size" \
-            --arg ipa_url "${base_url}/account-manager-ios-unsigned.ipa" \
-            --arg ipa_sha "$ipa_sha" \
-            --argjson ipa_size "$ipa_size" \
             '{
               version: $version,
               notes: $notes,
               pub_date: $pub_date,
               release_page_url: $release_page_url,
-              min_supported_version: $min_supported_version,
               platforms: {
-                macos: {
-                  url: $mac_url,
-                  sha256: $mac_sha,
-                  filename: "account-manager-macos-universal.app.tar.gz",
-                  size: $mac_size
-                },
-                windows: {
-                  url: $win_url,
-                  sha256: $win_sha,
-                  filename: "account-manager-windows-x64-setup.exe",
-                  size: $win_size
-                },
-                android: {
-                  url: $apk_url,
-                  sha256: $apk_sha,
-                  filename: "account-manager-android-universal-release.apk",
-                  size: $apk_size
-                },
-                ios: {
-                  url: $ipa_url,
-                  sha256: $ipa_sha,
-                  filename: "account-manager-ios-unsigned.ipa",
-                  size: $ipa_size
-                }
+                windows: {url: $win_url, sha256: $win_sha, filename: "account-manager-community-windows-x64-setup.exe", size: $win_size},
+                android: {url: $apk_url, sha256: $apk_sha, filename: "account-manager-community-android-universal.apk", size: $apk_size}
               }
             }' > "$pub_dir/latest.json"
-
           echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
-          {
-            echo "# Source commit: ${GITHUB_SHA}"
-            (cd "$pub_dir" && sha256sum account-manager-* latest.json)
-          } > "$pub_dir/SHA256SUMS.txt"
-          {
-            printf '%s\n' "$notes"
-            echo ""
-            echo "## 版本说明与可验证性"
-            echo "- **源码提交**：\`${GITHUB_SHA}\`"
-            echo "- **社区版（\`account-manager-community-*\`）**：仅由公开仓库源码构建，**不注入**任何私有扩展，**不配置**官方服务地址（无官方遥测、无官方热更、无公告/赞助商接口）。"
-            echo "- **官方版（\`account-manager-*\`）**：包含官方私有扩展（Pro 功能）与官方服务地址配置；遥测默认关闭且不携带云账号 Token。"
-            echo "- **校验文件**：\`SHA256SUMS.txt\`；网络请求与隐私清单见仓库 \`PRIVACY.md\`。"
-          } > "$pub_dir/release-notes.txt"
+          (cd "$pub_dir" && sha256sum account-manager-* latest.json) > "$pub_dir/SHA256SUMS.txt"
+          printf '%s\n' "$notes" > "$pub_dir/release-notes.txt"
       - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           pub_dir="$RUNNER_TEMP/publish"
           files=(
-            "$pub_dir/account-manager-macos-universal.app.tar.gz"
-            "$pub_dir/account-manager-macos-universal.dmg"
-            "$pub_dir/account-manager-windows-x64-setup.exe"
-            "$pub_dir/account-manager-android-universal-release.apk"
-            "$pub_dir/account-manager-ios-unsigned.ipa"
-            "$pub_dir/account-manager-community-macos-universal.dmg"
             "$pub_dir/account-manager-community-windows-x64-setup.exe"
-            "$pub_dir/account-manager-community-android-universal-release.apk"
-            "$pub_dir/account-manager-browser-extension.zip"
+            "$pub_dir/account-manager-community-android-universal.apk"
             "$pub_dir/latest.json"
             "$pub_dir/SHA256SUMS.txt"
           )
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" "${files[@]}" --clobber
-            gh release edit "$RELEASE_TAG" --title "叠号 $RELEASE_TAG" --notes-file "$pub_dir/release-notes.txt"
+            gh release edit "$RELEASE_TAG" --title "叠号社区版 $RELEASE_TAG" --notes-file "$pub_dir/release-notes.txt"
           else
-            extra_args=()
-            if [ "${{ github.ref_type }}" != "tag" ]; then
-              extra_args+=(--target "$GITHUB_SHA")
-            fi
-            gh release create "$RELEASE_TAG" "${files[@]}" \
-              "${extra_args[@]}" \
-              --title "叠号 $RELEASE_TAG" \
-              --notes-file "$pub_dir/release-notes.txt"
+            gh release create "$RELEASE_TAG" "${files[@]}" --target "$GITHUB_SHA" --title "叠号社区版 $RELEASE_TAG" --notes-file "$pub_dir/release-notes.txt"
           fi
