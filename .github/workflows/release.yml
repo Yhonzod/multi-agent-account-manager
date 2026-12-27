@@ -245,6 +245,9 @@ jobs:
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "1"
       CARGO_PROFILE_RELEASE_STRIP: "true"
       APK_VARIANT: ${{ github.ref_type == 'tag' && 'release' || inputs.android_variant }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -382,6 +385,44 @@ jobs:
               )
           p.write_text(txt, encoding="utf-8")
           PY
+      - name: Install fixed Android signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          umask 077
+          : "${ANDROID_KEYSTORE_BASE64:?Missing fixed signing keystore secret}"
+          : "${ANDROID_KEYSTORE_PASSWORD:?Missing keystore password secret}"
+          : "${ANDROID_KEY_ALIAS:?Missing key alias secret}"
+          : "${ANDROID_KEY_PASSWORD:?Missing key password secret}"
+          mkdir -p "$HOME/.android"
+          printf %s "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
+          echo "ANDROID_KEYSTORE_PATH=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("src-tauri/gen/android/app/build.gradle.kts")
+          txt = p.read_text(encoding="utf-8")
+          marker = "// Fixed community signing key (CI secret)"
+          if marker not in txt:
+              block = "\n".join([
+                  "",
+                  "",
+                  "android {",
+                  "    signingConfigs {",
+                  '        getByName("debug") {',
+                  '            storeFile = file(System.getenv("ANDROID_KEYSTORE_PATH"))',
+                  '            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")',
+                  '            keyAlias = System.getenv("ANDROID_KEY_ALIAS")',
+                  '            keyPassword = System.getenv("ANDROID_KEY_PASSWORD")',
+                  '            storeType = "PKCS12"',
+                  "        }",
+                  "    }",
+                  "}",
+                  marker,
+                  "",
+              ])
+              txt += block
+              p.write_text(txt, encoding="utf-8")
+          PY
       - name: Build test APK
         if: env.APK_VARIANT == 'debug'
         env:
@@ -453,13 +494,13 @@ jobs:
           apk=$(find "$RUNNER_TEMP" -maxdepth 1 -name 'account-manager-*.apk' | head -n 1)
           : "${apk:?Missing built APK}"
           if [ "$APK_VARIANT" = "release" ]; then
-            verify_out=$("$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --min-sdk-version 23 --verbose "$apk")
+            verify_out=$("$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --min-sdk-version 23 --verbose --print-certs "$apk")
             echo "$verify_out"
             echo "$verify_out" | grep -q "Verified using v1 scheme (JAR signing): true"
             echo "$verify_out" | grep -q "Verified using v2 scheme (APK Signature Scheme v2): true"
             echo "$verify_out" | grep -q "Verified using v3 scheme (APK Signature Scheme v3): true"
           else
-            "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --verbose "$apk"
+            "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$apk"
           fi
           python3 - "$apk" <<'PY'
           import struct, sys, zipfile
@@ -500,6 +541,9 @@ jobs:
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "1"
       CARGO_PROFILE_RELEASE_STRIP: "true"
       APK_VARIANT: ${{ github.ref_type == 'tag' && 'release' || inputs.android_variant }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -599,6 +643,44 @@ jobs:
               )
           p.write_text(txt, encoding="utf-8")
           PY
+      - name: Install fixed Android signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          umask 077
+          : "${ANDROID_KEYSTORE_BASE64:?Missing fixed signing keystore secret}"
+          : "${ANDROID_KEYSTORE_PASSWORD:?Missing keystore password secret}"
+          : "${ANDROID_KEY_ALIAS:?Missing key alias secret}"
+          : "${ANDROID_KEY_PASSWORD:?Missing key password secret}"
+          mkdir -p "$HOME/.android"
+          printf %s "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
+          echo "ANDROID_KEYSTORE_PATH=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("src-tauri/gen/android/app/build.gradle.kts")
+          txt = p.read_text(encoding="utf-8")
+          marker = "// Fixed community signing key (CI secret)"
+          if marker not in txt:
+              block = "\n".join([
+                  "",
+                  "",
+                  "android {",
+                  "    signingConfigs {",
+                  '        getByName("debug") {',
+                  '            storeFile = file(System.getenv("ANDROID_KEYSTORE_PATH"))',
+                  '            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")',
+                  '            keyAlias = System.getenv("ANDROID_KEY_ALIAS")',
+                  '            keyPassword = System.getenv("ANDROID_KEY_PASSWORD")',
+                  '            storeType = "PKCS12"',
+                  "        }",
+                  "    }",
+                  "}",
+                  marker,
+                  "",
+              ])
+              txt += block
+              p.write_text(txt, encoding="utf-8")
+          PY
       - name: Build Community test APK
         if: env.APK_VARIANT == 'debug'
         run: |
@@ -662,13 +744,13 @@ jobs:
           apk=$(find "$RUNNER_TEMP" -maxdepth 1 -name 'account-manager-community-*.apk' | head -n 1)
           : "${apk:?Missing built Community APK}"
           if [ "$APK_VARIANT" = "release" ]; then
-            verify_out=$("$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --min-sdk-version 23 --verbose "$apk")
+            verify_out=$("$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --min-sdk-version 23 --verbose --print-certs "$apk")
             echo "$verify_out"
             echo "$verify_out" | grep -q "Verified using v1 scheme (JAR signing): true"
             echo "$verify_out" | grep -q "Verified using v2 scheme (APK Signature Scheme v2): true"
             echo "$verify_out" | grep -q "Verified using v3 scheme (APK Signature Scheme v3): true"
           else
-            "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --verbose "$apk"
+            "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$apk"
           fi
           python3 - "$apk" <<'PY'
           import struct, sys, zipfile
