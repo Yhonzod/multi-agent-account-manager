@@ -1140,6 +1140,7 @@ impl SessionManager {
     workdir: Option<String>,
     provider_preset: Option<String>,
     supports_vision: Option<bool>,
+    thinking_enabled: Option<bool>,
     enable_computer_use: Option<bool>,
     avatar_url: Option<String>,
   ) -> Result<ManagerSnapshot, String> {
@@ -1162,6 +1163,7 @@ impl SessionManager {
       workdir.as_deref(),
       provider_preset.as_deref().unwrap_or(""),
       supports_vision.unwrap_or(false),
+      thinking_enabled.unwrap_or(true),
       enable_computer_use.unwrap_or(false),
       avatar_url.as_deref(),
       created_at,

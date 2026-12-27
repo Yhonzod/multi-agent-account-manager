@@ -3525,6 +3525,7 @@ async fn upsert_external_agent(
   workdir: Option<String>,
   provider_preset: Option<String>,
   supports_vision: Option<bool>,
+  thinking_enabled: Option<bool>,
   enable_computer_use: Option<bool>,
   avatar_url: Option<String>,
 ) -> Result<ManagerSnapshot, String> {
@@ -3544,6 +3545,7 @@ async fn upsert_external_agent(
       workdir,
       provider_preset,
       supports_vision,
+      thinking_enabled,
       enable_computer_use,
       avatar_url,
     )

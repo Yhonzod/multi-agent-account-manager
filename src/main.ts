@@ -725,6 +725,7 @@ type ModalMode =
       workdirDraft: string;
       providerPresetDraft: string;
       supportsVisionDraft: boolean;
+      thinkingEnabledDraft: boolean;
       enableComputerUseDraft: boolean;
       avatarUrlDraft: string;
       fetchedModels: string[];
@@ -14866,6 +14867,10 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
               <input id="ext-agent-vision-checkbox" class="setting-checkbox" type="checkbox" ${eModal.supportsVisionDraft ? "checked" : ""} ${saving ? "disabled" : ""} />
               <span>${tHtml("支持视觉识图 (Vision)")}</span>
             </label>
+            <label class="modal-check-row ext-cap-check">
+              <input id="ext-agent-thinking-checkbox" class="setting-checkbox" type="checkbox" ${eModal.thinkingEnabledDraft ? "checked" : ""} ${saving ? "disabled" : ""} />
+              <span>${tHtml("思考模式 (Thinking)")}</span>
+            </label>
             ${isDesktop ? `
               <label class="modal-check-row ext-cap-check">
                 <input id="ext-agent-cu-checkbox" class="setting-checkbox" type="checkbox" ${eModal.enableComputerUseDraft ? "checked" : ""} ${saving ? "disabled" : ""} />
@@ -19442,6 +19447,7 @@ async function openExternalAgentsModal(editAgent?: ExternalAgentRecord): Promise
     workdirDraft: editAgent?.workdir ?? "",
     providerPresetDraft: editAgent?.providerPreset ?? "",
     supportsVisionDraft: Boolean(editAgent?.supportsVision),
+    thinkingEnabledDraft: editAgent?.thinkingEnabled !== false,
     enableComputerUseDraft: Boolean(editAgent?.enableComputerUse),
     avatarUrlDraft: editAgent?.avatarUrl ?? "",
     fetchedModels: [],
@@ -32131,6 +32137,11 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     modal.supportsVisionDraft = (ev.currentTarget as HTMLInputElement).checked;
   });
 
+  document.querySelector<HTMLInputElement>("#ext-agent-thinking-checkbox")?.addEventListener("change", (ev) => {
+    if (modal.kind !== "external-agents") return;
+    modal.thinkingEnabledDraft = (ev.currentTarget as HTMLInputElement).checked;
+  });
+
   document.querySelector<HTMLInputElement>("#ext-agent-cu-checkbox")?.addEventListener("change", (ev) => {
     if (modal.kind !== "external-agents") return;
     modal.enableComputerUseDraft = (ev.currentTarget as HTMLInputElement).checked;
@@ -32724,6 +32735,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       modal.workdirDraft = ext.workdir ?? "";
       modal.providerPresetDraft = ext.providerPreset ?? "";
       modal.supportsVisionDraft = Boolean(ext.supportsVision);
+      modal.thinkingEnabledDraft = ext.thinkingEnabled !== false;
       modal.enableComputerUseDraft = Boolean(ext.enableComputerUse);
       modal.avatarUrlDraft = ext.avatarUrl ?? "";
       modal.fetchedModels = [];
@@ -32843,6 +32855,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
         workdir: currentModal.workdirDraft.trim() || null,
         providerPreset: currentModal.providerPresetDraft || null,
         supportsVision: currentModal.supportsVisionDraft,
+        thinkingEnabled: currentModal.thinkingEnabledDraft,
         enableComputerUse: currentModal.enableComputerUseDraft,
         avatarUrl: currentModal.avatarUrlDraft.trim() || null,
       });
@@ -32857,6 +32870,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
         currentModal.workdirDraft = "";
         currentModal.providerPresetDraft = "";
         currentModal.supportsVisionDraft = false;
+        currentModal.thinkingEnabledDraft = true;
         currentModal.enableComputerUseDraft = false;
         currentModal.avatarUrlDraft = "";
         currentModal.fetchedModels = [];
@@ -33484,6 +33498,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
                   workdir: builtinBrain.workdir ?? null,
                   providerPreset: builtinBrain.providerPreset ?? null,
                   supportsVision: Boolean(builtinBrain.supportsVision),
+                  thinkingEnabled: builtinBrain.thinkingEnabled !== false,
                   enableComputerUse: Boolean(currentModal.cuEnabledDraft),
                   avatarUrl: builtinBrain.avatarUrl ?? null,
                 });

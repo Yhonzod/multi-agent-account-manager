@@ -591,6 +591,7 @@ export interface ExternalAgentRecord {
   createdAtMs: number;
   providerPreset?: string;
   supportsVision?: boolean;
+  thinkingEnabled?: boolean;
   enableComputerUse?: boolean;
   hostDeviceId?: string | null;
   hostDeviceName?: string | null;

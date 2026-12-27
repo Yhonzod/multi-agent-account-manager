@@ -1355,6 +1355,8 @@ pub struct ExternalAgentRecord {
   pub provider_preset: String,
   #[serde(default)]
   pub supports_vision: bool,
+  #[serde(default = "default_true")]
+  pub thinking_enabled: bool,
   #[serde(default)]
   pub enable_computer_use: bool,
   #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3063,6 +3065,11 @@ fn migrate_from_value(root: impl std::borrow::Borrow<Value>) -> Result<(Accounts
         .or_else(|| ext_obj.get("supports_vision"))
         .and_then(|v| v.as_bool())
         .unwrap_or(false);
+      let thinking_enabled = ext_obj
+        .get("thinkingEnabled")
+        .or_else(|| ext_obj.get("thinking_enabled"))
+        .and_then(|v| v.as_bool())
+        .unwrap_or(true);
       let enable_computer_use = ext_obj
         .get("enableComputerUse")
         .or_else(|| ext_obj.get("enable_computer_use"))
@@ -3100,6 +3107,7 @@ fn migrate_from_value(root: impl std::borrow::Borrow<Value>) -> Result<(Accounts
         created_at_ms: ext_created,
         provider_preset,
         supports_vision,
+        thinking_enabled,
         enable_computer_use,
         host_device_id,
         host_device_name,

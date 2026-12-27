@@ -40,6 +40,7 @@ pub fn normalize_external_agent_input(
   workdir: Option<&str>,
   provider_preset: &str,
   supports_vision: bool,
+  thinking_enabled: bool,
   enable_computer_use: bool,
   avatar_url: Option<&str>,
   created_at_ms: Option<u64>,
@@ -93,6 +94,7 @@ pub fn normalize_external_agent_input(
         created_at_ms: created_at_ms.unwrap_or_else(now_ms),
         provider_preset: provider_preset.trim().chars().take(40).collect(),
         supports_vision,
+        thinking_enabled,
         enable_computer_use,
         host_device_id: None,
         host_device_name: None,
@@ -133,6 +135,7 @@ pub fn normalize_external_agent_input(
         created_at_ms: created_at_ms.unwrap_or_else(now_ms),
         provider_preset: String::new(),
         supports_vision: false,
+        thinking_enabled: true,
         enable_computer_use: false,
         host_device_id: None,
         host_device_name: None,
@@ -510,11 +513,14 @@ where
     "content": build_openai_user_content(user_prompt, attachments)
   }));
 
-  let body = serde_json::json!({
+  let mut body = serde_json::json!({
     "model": agent.model,
     "stream": true,
     "messages": messages,
   });
+  if !agent.thinking_enabled {
+    body["reasoning_effort"] = serde_json::json!("none");
+  }
 
   let body_bytes = serde_json::to_vec(&body).map_err(|e| format!("序列化 API 请求失败: {e}"))?;
   let build_req = |cli: &reqwest::Client| {
@@ -1673,6 +1679,7 @@ mod tests {
       None,
       "custom",
       false,
+      true,
       false,
       None,
       None,
@@ -1691,6 +1698,7 @@ mod tests {
       None,
       "ollama",
       true,
+      false,
       true,
       None,
       None,
@@ -1720,6 +1728,7 @@ mod tests {
       Some("/tmp"),
       "",
       false,
+      true,
       false,
       None,
       None,
