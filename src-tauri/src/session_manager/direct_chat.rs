@@ -2426,7 +2426,7 @@ impl SessionManager {
         let _ = (&cu_settings, &mcp_servers);
         crate::group_transport::execute_openai_api_turn_with_attachments(
           ext,
-          "你是运行在多智能体管理台中的直连单聊助手，请使用清晰结构化的中文或用户语言直接回复。",
+          "",
           prompt_to_send,
           attachments,
           move |partial| {

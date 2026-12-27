@@ -67,8 +67,9 @@ pub fn normalize_external_agent_input(
       };
       let parsed = Url::parse(&candidate).map_err(|_| "API Base URL 格式无效".to_string())?;
       let host = parsed.host_str().unwrap_or("").to_ascii_lowercase();
+      let is_private_ipv4 = host.parse::<std::net::Ipv4Addr>().map(|ip| ip.is_private() || ip.is_loopback()).unwrap_or(false);
       let is_local_http = parsed.scheme() == "http"
-        && matches!(host.as_str(), "localhost" | "127.0.0.1" | "[::1]" | "::1");
+        && (matches!(host.as_str(), "localhost" | "[::1]" | "::1") || is_private_ipv4);
       if parsed.scheme() != "https" && !is_local_http {
         return Err("API Base URL 仅支持 https:// 或本机 http://localhost".to_string());
       }
