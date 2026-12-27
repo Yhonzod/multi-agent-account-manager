@@ -6140,8 +6140,8 @@ async function refreshWelfareData(force = false, silent = true): Promise<void> {
       const prevAnnKey = (welfareState.announcements?.items ?? [])
         .map((it) => `${it.id}:${it.updatedAtMs}`)
         .join(",");
-      const [sp, annRes, lt, winsRes] = await Promise.all([
-        invoke<SponsorsPayload>("get_sponsors", { force }).catch(() => null),
+      const [_sp, annRes, lt, winsRes] = await Promise.all([
+        Promise.resolve(null),
         invoke<AnnouncementsPayload>("get_announcements", { force }).catch(() => null),
         invoke<LotteryCurrentPayload>("get_current_lottery", { force }).catch(() => null),
         loggedInAtStart
@@ -6149,7 +6149,7 @@ async function refreshWelfareData(force = false, silent = true): Promise<void> {
           : Promise.resolve(null),
       ]);
       if (seq !== welfareRefreshSeq) return;
-      if (sp) welfareState.sponsors = sp;
+      // sponsors disabled in community build
       if (annRes) welfareState.announcements = annRes;
       if (lt) {
         welfareState.lottery = lt;
