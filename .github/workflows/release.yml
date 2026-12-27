@@ -780,7 +780,7 @@ jobs:
   publish:
     name: Publish Release
     needs: [desktop-community, android-community]
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.publish_release == true && needs.android-community.result == 'success'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
