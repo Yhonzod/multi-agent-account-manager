@@ -1,3 +1,14 @@
+## 中文说明：这个仓库是干什么的
+
+这是我自用的 **叠号（Multi-Agent Account Manager）fork**。
+
+- **用途**：把多个 AI 平台账号装进同一个应用里，各自独立登录、互不串号，还能多 AI 拉群协作、同步到手机。
+- **为什么留着**：这是我实际在用的版本，我在原版基础上做过自己的修改（界面文案、局域网访问等），手机和电脑装的都是从这个仓库构建的版本。
+- **怎么用**：下载安装、添加账号、同步等完整中文教程见下方原版说明；发新版走这个仓库的 GitHub Actions 构建。
+- **原项目**：ldjx7/multi-agent-account-manager，Apache-2.0。
+
+---
+
 # 叠号（Multi-Agent Account Manager）
 
 **简体中文** | [English](README.en.md)
